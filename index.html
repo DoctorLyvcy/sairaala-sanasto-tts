@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Банк слов (FI–EN) — озвучка</title>
+  <style>
+    :root { --bg:#0b0d12; --card:#121725; --muted:#98a2b3; --text:#e6e9ef; --accent:#7aa2ff; --good:#4ade80; --bad:#fb7185; }
+    @media (prefers-color-scheme: light) {
+      :root { --bg:#f6f7fb; --card:#ffffff; --muted:#667085; --text:#0b1220; --accent:#2f6bff; --good:#16a34a; --bad:#e11d48; }
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    header{position:sticky;top:0;background:linear-gradient(to bottom, rgba(0,0,0,.35), transparent);backdrop-filter: blur(10px);padding:16px 16px 10px;z-index:5}
+    .wrap{max-width:1100px;margin:0 auto}
+    h1{margin:0 0 10px;font-size:18px;font-weight:700}
+    .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .row > *{flex:0 0 auto}
+    input[type="text"], textarea, select {
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      color:var(--text);
+      border-radius:12px;
+      padding:10px 12px;
+      outline:none;
+    }
+    @media (prefers-color-scheme: light) {
+      input[type="text"], textarea, select {
+        background:#f3f4f8;border:1px solid #e6e8ef;color:var(--text);
+      }
+    }
+    textarea{width:100%;min-height:140px;resize:vertical}
+    button{
+      border:none;border-radius:12px;padding:10px 12px;
+      background:rgba(122,162,255,.15);color:var(--text);
+      cursor:pointer;font-weight:650
+    }
+    button:hover{background:rgba(122,162,255,.25)}
+    button.primary{background:var(--accent);color:white}
+    button.danger{background:rgba(251,113,133,.18)}
+    button.danger:hover{background:rgba(251,113,133,.28)}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .pill{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:12px;color:var(--muted)}
+    .list{margin-top:12px}
+    .item{
+      display:grid;grid-template-columns:42px 1fr 1fr 140px;gap:10px;
+      align-items:center;padding:10px 12px;border-radius:14px;
+      border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);
+      margin-bottom:10px
+    }
+    @media (max-width:720px){
+      .item{grid-template-columns:42px 1fr;grid-auto-rows:auto}
+      .item .en{grid-column:2 / -1}
+      .item .controls{grid-column:1 / -1}
+    }
+    .idx{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--muted);font-size:12px}
+    .fi{font-weight:750}
+    .en{color:var(--muted)}
+    .controls{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+    .mini{padding:7px 10px;border-radius:10px;font-size:13px}
+    .mini.good{background:rgba(74,222,128,.15)}
+    .mini.good:hover{background:rgba(74,222,128,.24)}
+    .mini.bad{background:rgba(251,113,133,.15)}
+    .mini.bad:hover{background:rgba(251,113,133,.24)}
+    .muted{color:var(--muted);font-size:13px;line-height:1.35}
+    .kpi{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+    .sep{height:1px;background:rgba(255,255,255,.08);margin:12px 0}
+    .notice{font-size:13px;color:var(--muted)}
+    a{color:var(--accent);text-decoration:none}
+    a:hover{text-decoration:underline}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Банк слов (FI–EN) с озвучкой</h1>
+      <div class="grid">
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <div class="row">
+              <input id="q" type="text" placeholder="Поиск (например: osasto / ward)" style="min-width:260px;flex:1 1 260px" />
+              <span class="pill" id="countPill">0 слов</span>
+              <span class="pill" id="speechPill">TTS: ?</span>
+            </div>
+            <div class="row">
+              <button id="playAll" class="primary">▶︎ Автоплей</button>
+              <button id="stopAll" class="danger" disabled>■ Стоп</button>
+            </div>
+          </div>
+
+          <div class="kpi">
+            <label class="muted">Произносить:</label>
+            <select id="speakMode">
+              <option value="fi">FI (финский)</option>
+              <option value="en">EN (английский)</option>
+              <option value="both" selected>FI + EN</option>
+            </select>
+
+            <label class="muted">Пауза (мс):</label>
+            <select id="gapMs">
+              <option>300</option>
+              <option>500</option>
+              <option selected>800</option>
+              <option>1200</option>
+              <option>1600</option>
+            </select>
+
+            <label class="muted">Скорость:</label>
+            <select id="rate">
+              <option value="0.8">0.8</option>
+              <option value="0.9">0.9</option>
+              <option value="1" selected>1.0</option>
+              <option value="1.1">1.1</option>
+              <option value="1.2">1.2</option>
+            </select>
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="row" style="gap:12px">
+            <div style="flex:1 1 360px;min-width:280px">
+              <div class="muted" style="margin-bottom:6px">Голос для FI (предпочтительно fi-FI):</div>
+              <select id="voiceFi" style="width:100%"></select>
+            </div>
+            <div style="flex:1 1 360px;min-width:280px">
+              <div class="muted" style="margin-bottom:6px">Голос для EN (предпочтительно en-US / en-GB):</div>
+              <select id="voiceEn" style="width:100%"></select>
+            </div>
+          </div>
+
+          <div class="notice" style="margin-top:10px">
+            Подсказка: на iPhone/Android иногда нужно <b>один раз нажать кнопку</b>, чтобы браузер разрешил озвучку. Если голосов мало — проверь в системе установленные голоса (iOS: Настройки → Универсальный доступ → Spoken Content; macOS: System Settings → Accessibility → Spoken Content).
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <div class="muted"><b>Импорт / редактирование банка</b></div>
+            <div class="row">
+              <button id="exportBtn">Экспорт</button>
+              <button id="resetBtn" class="danger">Сброс</button>
+            </div>
+          </div>
+          <div class="muted" style="margin-top:8px">
+            Формат: одна строка = одно слово/термин. Можно:
+            <br>• <b>FI[TAB]EN</b>
+            <br>• или <b>FI - EN</b>
+            <br>• или <b>FI = EN</b>
+          </div>
+          <textarea id="importBox" placeholder="Вставь сюда список, например:
+Osastonhoitaja\tHead nurse
+Työvuoro - shift
+Ensiapu = Emergency Room"></textarea>
+          <div class="row" style="justify-content:space-between;margin-top:10px">
+            <button id="importBtn" class="primary">Импорт</button>
+            <span class="pill" id="storePill">Хранение: local</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap list" id="list"></div>
+    </div>
+  </header>
+
+  <main class="wrap" style="padding:0 16px 30px">
+    <div id="footerInfo" class="muted" style="margin-top:8px"></div>
+  </main>
+
+<script>
+(() => {
+  const STORAGE_KEY = "fi_en_tts_bank_v1";
+
+  // Мини-база по мотивам твоего PDF (можешь импортом заменить на полный список)
+  const DEFAULT_DATA = [
+    ["Henkilökunta", "staff"],
+    ["Työvuoro", "shift"],
+    ["Vapaavuoro", "off-duty"],
+    ["Sairaanhoitaja", "nurse"],
+    ["Osastonhoitaja", "head nurse / charge nurse"],
+    ["Osasto", "ward"],
+    ["Ensiapu", "Emergency Room (ER) / Accident & Emergency (A&E)"],
+    ["Leikkaussali", "operation theatre"],
+    ["Teho-osasto", "intensive care unit (ICU)"],
+    ["Hoitajien kanslia", "nurses’ office"],
+    ["Sermi", "screen"],
+    ["Virtsapullo", "urinal"],
+    ["Vuodepesu", "bed-bathing"],
+    ["Lääkärin lähete", "referral"],
+    ["Verikoe", "blood sample"],
+    ["Suostumus", "consent"],
+    ["Tarkkailu", "observation"],
+    ["Hengenahdistus", "dyspnoea"],
+    ["Huimaus", "dizziness"],
+    ["Ummetus", "constipation"],
+    ["Tajuton", "unconscious"]
+  ];
+
+  const els = {
+    q: document.getElementById("q"),
+    list: document.getElementById("list"),
+    countPill: document.getElementById("countPill"),
+    speechPill: document.getElementById("speechPill"),
+    storePill: document.getElementById("storePill"),
+    importBox: document.getElementById("importBox"),
+    importBtn: document.getElementById("importBtn"),
+    exportBtn: document.getElementById("exportBtn"),
+    resetBtn: document.getElementById("resetBtn"),
+    playAll: document.getElementById("playAll"),
+    stopAll: document.getElementById("stopAll"),
+    speakMode: document.getElementById("speakMode"),
+    gapMs: document.getElementById("gapMs"),
+    rate: document.getElementById("rate"),
+    voiceFi: document.getElementById("voiceFi"),
+    voiceEn: document.getElementById("voiceEn"),
+    footerInfo: document.getElementById("footerInfo"),
+  };
+
+  let bank = loadBank();
+  let voices = [];
+  let autoPlayState = { running: false, index: 0, queue: [] };
+
+  function saveBank() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(bank));
+    els.storePill.textContent = "Хранение: local (" + bank.length + ")";
+  }
+  function loadBank() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return DEFAULT_DATA.slice();
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return DEFAULT_DATA.slice();
+      return parsed.filter(x => Array.isArray(x) && x.length >= 2).map(x => [String(x[0]||"").trim(), String(x[1]||"").trim()]).filter(x => x[0] && x[1]);
+    } catch {
+      return DEFAULT_DATA.slice();
+    }
+  }
+
+  // ---------- TTS ----------
+  const ttsAvailable = ("speechSynthesis" in window) && ("SpeechSynthesisUtterance" in window);
+
+  function getVoices() {
+    voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+    renderVoiceSelectors();
+  }
+
+  function renderVoiceSelectors() {
+    const fi = voices.filter(v => (v.lang||"").toLowerCase().startsWith("fi"));
+    const en = voices.filter(v => (v.lang||"").toLowerCase().startsWith("en"));
+
+    const all = voices.slice();
+
+    function fill(sel, preferredList, fallbackList) {
+      const current = sel.value;
+      sel.innerHTML = "";
+      const optGroup = (label, list) => {
+        const og = document.createElement("optgroup");
+        og.label = label;
+        list.forEach(v => {
+          const o = document.createElement("option");
+          o.value = v.name;
+          o.textContent = `${v.name} — ${v.lang}${v.default ? " (default)" : ""}`;
+          og.appendChild(o);
+        });
+        sel.appendChild(og);
+      };
+
+      optGroup("Предпочтительные", preferredList);
+      optGroup("Все голоса", fallbackList);
+
+      // восстановим выбор, если был
+      if (current && [...sel.options].some(o => o.value === current)) sel.value = current;
+
+      // иначе авто-выбор: первый из preferred или вообще первый
+      if (!sel.value) {
+        const firstPreferred = preferredList[0]?.name;
+        sel.value = firstPreferred || fallbackList[0]?.name || "";
+      }
+    }
+
+    fill(els.voiceFi, fi, all);
+    fill(els.voiceEn, en, all);
+
+    els.speechPill.textContent = ttsAvailable ? `TTS: ok (${voices.length} голосов)` : "TTS: нет";
+  }
+
+  function pickVoiceByName(name) {
+    return voices.find(v => v.name === name) || null;
+  }
+
+  function speak(text, langHint, voiceName) {
+    return new Promise((resolve, reject) => {
+      if (!ttsAvailable) return reject(new Error("TTS not available"));
+      window.speechSynthesis.cancel(); // чтобы не накладывалось
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = langHint || "";
+      const v = pickVoiceByName(voiceName);
+      if (v) u.voice = v;
+      u.rate = Number(els.rate.value || 1);
+      u.onend = () => resolve();
+      u.onerror = (e) => reject(e);
+      window.speechSynthesis.speak(u);
+    });
+  }
+
+  function sleep(ms) {
+    return new Promise(r => setTimeout(r, ms));
+  }
+
+  async function speakEntry(fi, en) {
+    const mode = els.speakMode.value;
+    const gap = Number(els.gapMs.value || 800);
+    const vFi = els.voiceFi.value;
+    const vEn = els.voiceEn.value;
+
+    if (mode === "fi") {
+      await speak(fi, "fi-FI", vFi);
+      return;
+    }
+    if (mode === "en") {
+      await speak(en, "en-US", vEn);
+      return;
+    }
+    // both
+    await speak(fi, "fi-FI", vFi);
+    await sleep(gap);
+    await speak(en, "en-US", vEn);
+  }
+
+  // ---------- UI render ----------
+  function render() {
+    const query = (els.q.value || "").trim().toLowerCase();
+
+    const filtered = bank
+      .map((pair, i) => ({ i, fi: pair[0], en: pair[1] }))
+      .filter(x => !query || x.fi.toLowerCase().includes(query) || x.en.toLowerCase().includes(query));
+
+    els.countPill.textContent = `${filtered.length} / ${bank.length} слов`;
+    els.storePill.textContent = "Хранение: local (" + bank.length + ")";
+
+    els.list.innerHTML = "";
+    filtered.forEach((x, idx) => {
+      const item = document.createElement("div");
+      item.className = "item";
+
+      const idxEl = document.createElement("div");
+      idxEl.className = "idx";
+      idxEl.textContent = String(idx + 1);
+
+      const fiEl = document.createElement("div");
+      fiEl.className = "fi";
+      fiEl.textContent = x.fi;
+
+      const enEl = document.createElement("div");
+      enEl.className = "en";
+      enEl.textContent = x.en;
+
+      const controls = document.createElement("div");
+      controls.className = "controls";
+
+      const bFi = document.createElement("button");
+      bFi.className = "mini";
+      bFi.textContent = "▶︎ FI";
+      bFi.onclick = async () => {
+        try { await speak(x.fi, "fi-FI", els.voiceFi.value); } catch {}
+      };
+
+      const bEn = document.createElement("button");
+      bEn.className = "mini";
+      bEn.textContent = "▶︎ EN";
+      bEn.onclick = async () => {
+        try { await speak(x.en, "en-US", els.voiceEn.value); } catch {}
+      };
+
+      const bBoth = document.createElement("button");
+      bBoth.className = "mini good";
+      bBoth.textContent = "▶︎ FI+EN";
+      bBoth.onclick = async () => {
+        try { await speakEntry(x.fi, x.en); } catch {}
+      };
+
+      controls.appendChild(bFi);
+      controls.appendChild(bEn);
+      controls.appendChild(bBoth);
+
+      item.appendChild(idxEl);
+      item.appendChild(fiEl);
+      item.appendChild(enEl);
+      item.appendChild(controls);
+
+      els.list.appendChild(item);
+    });
+
+    els.footerInfo.textContent =
+      "Совет: если хочешь 100% финскую озвучку, поставь финские голоса в системе. В некоторых браузерах финский голос может отсутствовать — тогда будет английский/дефолтный.";
+  }
+
+  // ---------- Import / Export ----------
+  function parseImport(text) {
+    const lines = (text || "")
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(Boolean);
+
+    const out = [];
+    for (const line of lines) {
+      // 1) tab
+      if (line.includes("\t")) {
+        const [a, b] = line.split("\t");
+        const fi = (a || "").trim();
+        const en = (b || "").trim();
+        if (fi && en) out.push([fi, en]);
+        continue;
+      }
+      // 2) separators
+      const m = line.split(/\s*[-=–—]\s*/); // " - " or " = " or dash
+      if (m.length >= 2) {
+        const fi = (m[0] || "").trim();
+        const en = (m.slice(1).join(" - ") || "").trim();
+        if (fi && en) out.push([fi, en]);
+        continue;
+      }
+      // если строка без разделителя — пропускаем (или можно дописывать вручную)
+    }
+    return out;
+  }
+
+  els.importBtn.onclick = () => {
+    const parsed = parseImport(els.importBox.value);
+    if (!parsed.length) {
+      alert("Не вижу строк в формате FI<TAB>EN или FI - EN");
+      return;
+    }
+    bank = parsed;
+    saveBank();
+    render();
+    alert("Импортировано: " + parsed.length);
+  };
+
+  els.exportBtn.onclick = () => {
+    const tsv = bank.map(([fi,en]) => `${fi}\t${en}`).join("\n");
+    els.importBox.value = tsv;
+    els.importBox.focus();
+    els.importBox.select();
+  };
+
+  els.resetBtn.onclick = () => {
+    if (!confirm("Сбросить банк слов до примера?")) return;
+    bank = DEFAULT_DATA.slice();
+    saveBank();
+    render();
+  };
+
+  // ---------- Autoplay ----------
+  function buildQueueFromCurrentFilter() {
+    const query = (els.q.value || "").trim().toLowerCase();
+    return bank
+      .map((pair) => ({ fi: pair[0], en: pair[1] }))
+      .filter(x => !query || x.fi.toLowerCase().includes(query) || x.en.toLowerCase().includes(query));
+  }
+
+  els.playAll.onclick = async () => {
+    if (!ttsAvailable) { alert("В этом браузере нет синтеза речи (TTS)."); return; }
+
+    autoPlayState.queue = buildQueueFromCurrentFilter();
+    autoPlayState.index = 0;
+    autoPlayState.running = true;
+    els.playAll.disabled = true;
+    els.stopAll.disabled = false;
+
+    try {
+      for (; autoPlayState.index < autoPlayState.queue.length; autoPlayState.index++) {
+        if (!autoPlayState.running) break;
+        const { fi, en } = autoPlayState.queue[autoPlayState.index];
+        await speakEntry(fi, en);
+        await sleep(Number(els.gapMs.value || 800));
+      }
+    } catch (e) {
+      // молча
+    } finally {
+      autoPlayState.running = false;
+      els.playAll.disabled = false;
+      els.stopAll.disabled = true;
+    }
+  };
+
+  els.stopAll.onclick = () => {
+    autoPlayState.running = false;
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    els.playAll.disabled = false;
+    els.stopAll.disabled = true;
+  };
+
+  // ---------- Events ----------
+  els.q.addEventListener("input", render);
+  els.speakMode.addEventListener("change", () => {});
+  els.rate.addEventListener("change", () => {});
+  els.gapMs.addEventListener("change", () => {});
+  els.voiceFi.addEventListener("change", () => {});
+  els.voiceEn.addEventListener("change", () => {});
+
+  // ---------- Init ----------
+  els.speechPill.textContent = ttsAvailable ? "TTS: ..." : "TTS: нет";
+  render();
+  saveBank();
+
+  // голоса могут подгрузиться не сразу
+  if (ttsAvailable) {
+    getVoices();
+    window.speechSynthesis.onvoiceschanged = getVoices;
+  } else {
+    els.voiceFi.innerHTML = "<option>нет</option>";
+    els.voiceEn.innerHTML = "<option>нет</option>";
+  }
+})();
+</script>
+</body>
+</html>
